@@ -1,0 +1,45 @@
+I have an Ansible role (roles/app_deploy). The file tasks/main.yaml installs the
+dctm_batch_sonic RPM package on a server. Please add a cleanup feature for old packages.
+
+IMPORTANT
+- Do not change the existing installation steps in main.yaml.
+- Put the cleanup in a separate task file and call it from main.yaml as the last step,
+  so it only runs after a successful install.
+- Add a "Cleanup Status" line to the existing deployment summary log.
+- Control the cleanup with simple on/off settings in defaults/main.yaml, so I can
+  switch off the old dctm_batch cleanup after Production without changing code.
+
+WHAT TO CLEAN
+1. Old package dctm_batch (installed under /home/test)
+   - Uninstall all of its versions.
+   - Delete only the matching version folders, if they exist. Nothing else in that folder.
+   - If no dctm_batch packages are installed, skip this part completely.
+
+2. Current package dctm_batch_sonic (installed under /home/test_sonic)
+   - if installed package count lesser than retention count then SKIP the cleanup activity for dctm_batch_sonic packages
+   - Keep only the last 5 installed versions (newest by install date).
+   - The version just deployed must never be removed.
+   - Uninstall the older versions and delete their version folders.
+
+SAFETY RULES
+- Uninstall packages with dnf
+- If one package fails, record the error and continue with the next one.
+- After each uninstall, check if the package is really gone. If it is gone (even if
+  dnf showed an error), delete its folder. If it is still installed, keep the folder.
+- Protect /home/test/conf/pwd.sh: back it up before removing old
+  dctm_batch packages. After cleanup, copy it back only if it is missing. Then delete
+  the backup (keep it only if the file is still missing). 
+- Never remove the symlinks directly inside /home/test or
+  /home/test_sonic. If one disappears during cleanup, recreate it.
+  Links inside an old version folder can be deleted with that folder.
+- The cleanup must be safe to run again and again. If there is nothing to clean, it should just skip.
+- Only fail the deployment if the cleanup damaged something important: password.cf
+  missing and the current version folder missing, or a symlink that could not be restored under the /home/test_sonic
+
+LOG
+- Write a cleanup log named lse_rpm_build_cleanup_<buildid>_<timestamp>.log in the
+  same place as the other deployment logs, listing what was removed, kept or failed.
+- Write a Send email code to share the deployment summary
+
+Please follow the existing style of main.yaml. Then show me the changes to main.yaml,
+the new files, and briefly explain how each requirement is handled.
