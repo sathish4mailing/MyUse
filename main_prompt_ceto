@@ -1,7 +1,7 @@
 CONTEXT
 I have an Ansible role (roles/app_deploy). The file tasks/main.yaml installs the
-test_sonic RPM package on our servers under /home/test_sonic.
-An older package, test, may still be installed under /home/test.
+dctm_batch_sonic RPM package on our servers under /home/sb/cgmjdctm_sonic.
+An older package, dctm_batch, may still be installed under /home/sb/cgmjdctm.
 Over time, old versions of both packages pile up on the server. We test in DEV by
 reinstalling older versions again and again, so the change must be safe to rerun.
 
@@ -9,31 +9,30 @@ EXPECTATIONS
 - Do not change the existing installation steps in main.yaml.
 - Put the cleanup in a separate task file, called from main.yaml as the last step,
   so it only runs after a successful install.
-- Use simple on/off settings in defaults/main.yaml, so the old test cleanup can
+- Use simple on/off settings in defaults/main.yaml, so the old dctm_batch cleanup can
   be switched off after Production without changing code.
 - Uninstall with dnf, one package at a time. If one fails, record it and continue.
 - After each uninstall, check whether the package is really gone. If it is gone
   (even if dnf showed an error), delete its folder. If not, keep the folder.
-- Protect /home/test/pwd.txt: back it up before removing test,
+- Protect /home/sb/cgmjdctm/pwp/password.cf: back it up before removing dctm_batch,
   copy it back only if it is missing, then delete the backup (keep it only if the
-  file is still missing). Skip this when no test packages exist.
-- Never remove symlinks directly inside /home/test or /home/test_sonic;
+  file is still missing). Skip this when no dctm_batch packages exist.
+- Never remove symlinks directly inside /home/sb/cgmjdctm or /home/sb/cgmjdctm_sonic;
   recreate any that disappear. Links inside an old version folder may be deleted.
 - If there is nothing to clean, just skip.
-- Only fail the deployment if pwd.txt is missing, the current version folder is
+- Only fail the deployment if password.cf is missing, the current version folder is
   missing, or a symlink could not be restored.
 - Follow the existing style of main.yaml.
 
 TASK
-1. test: uninstall all versions and delete only their version folders under
-   /home/test, if they exist. Skip completely if none are installed.
-2. test_sonic: keep the last 5 installed versions (newest by install date),
+1. dctm_batch: uninstall all versions and delete only their version folders under
+   /home/sb/cgmjdctm, if they exist. Skip completely if none are installed.
+2. dctm_batch_sonic: keep the last 5 installed versions (newest by install date),
    never remove the version just deployed, and uninstall the older ones and delete
-   their version folders under /home/test_sonic.
+   their version folders under /home/sb/cgmjdctm_sonic.
 3. Add a "Cleanup Status" line to the existing deployment summary log.
 4. Write a cleanup log named lse_rpm_build_cleanup_<buildid>_<timestamp>.log in the
    same place as the other deployment logs, listing what was removed, kept or failed.
-5. Send Email with Deployment Summary Report
 
 OUTPUT
 - The changes to main.yaml (show only what was added).
